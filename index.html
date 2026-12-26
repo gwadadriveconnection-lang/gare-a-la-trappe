@@ -183,7 +183,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k
 const beep=(f,d=.12,to=f,type="triangle")=>{if(!sound)return;try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}catch{}};
 // Compteurs anonymes, seulement sur le site en ligne. Résultats dans stats.html.
 const counting=location.hostname=="gwadadriveconnection-lang.github.io"&&!store.get("trappe-sans-stats");
-const API="https://abacus.jasoncameron.dev/",NS="/gdc-gare-a-la-trappe/";
+const API="https://abacus.jasoncameron.dev/",NS="/gdc-gare-a-la-trappe-2/";
 const waiting=()=>{try{return JSON.parse(store.get("trappe-attente"))||{}}catch{return {}}};
 const hit=k=>fetch(API+"hit"+NS+k,{keepalive:true,credentials:"omit",referrerPolicy:"no-referrer"}).then(r=>r.ok?r.json():null).then(d=>d?.value??null);
 const count=k=>counting?hit(k).catch(()=>{const w=waiting();w[k]=Math.min(20,(w[k]||0)+1);store.set("trappe-attente",JSON.stringify(w));return null}):Promise.resolve(null);
@@ -254,7 +254,7 @@ function pickThemes(){
 }
 function start(){
   S={n:0,money:50,used:[],kid};
-  rang=0;if(counting&&!store.get("trappe-joueur"))count("joueurs").then(n=>{if(!n)return;store.set("trappe-joueur","1");rang=n;if(S.p=="theme"&&!S.n)$("rang").textContent=rangText()});
+  rang=0;if(counting&&!store.get("trappe-joueur-2"))count("joueurs").then(n=>{if(!n)return;store.set("trappe-joueur-2","1");rang=n;if(S.p=="theme"&&!S.n)$("rang").textContent=rangText()});
   count("parties");beep(330,.2,660);pickThemes();
 }
 function ask(c){
