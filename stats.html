@@ -30,10 +30,10 @@ input{width:24px;height:24px;flex:none;accent-color:#ff8a1f}
 <script>
 {
 const rows=document.getElementById("rows"),me=document.getElementById("me");
-const K=[["parties","Parties lancées"],["finies","Parties terminées"],["gagnees","Parties gagnées, code affiché"],["code-copie","Appuis sur « Copier »"],["reserver","Appuis sur « Réserver »"]];
+const K=[["joueurs","Joueurs (appareils différents)"],["parties","Parties lancées"],["finies","Parties terminées"],["gagnees","Parties gagnées, code affiché"],["code-copie","Appuis sur « Copier »"],["reserver","Appuis sur « Réserver »"]];
 const get=async k=>{const r=await fetch("https://abacus.jasoncameron.dev/get/gdc-gare-a-la-trappe/"+k,{cache:"no-store"});if(r.status==404)return 0;if(!r.ok)throw 0;return (await r.json()).value};
 Promise.all(K.map(([k])=>get(k))).then(v=>{
-  rows.innerHTML=K.map(([,l],i)=>{const p=v[0]?Math.min(100,Math.round(v[i]/v[0]*100)):0;return `<div class="r"><div><span>${l}</span><b>${(+v[i]).toLocaleString("fr-FR")}</b></div><i style="--w:${p}%"></i>${i?`<span>${p} % des parties lancées</span>`:""}</div>`}).join("");
+  rows.innerHTML=K.map(([,l],i)=>{const p=v[1]?Math.min(100,Math.round(v[i]/v[1]*100)):0;return `<div class="r"><div><span>${l}</span><b>${(+v[i]).toLocaleString("fr-FR")}</b></div><i style="--w:${p}%"></i>${i>1?`<span>${p} % des parties lancées</span>`:""}</div>`}).join("");
   document.getElementById("note").textContent="Total depuis le lancement du comptage. Ce sont des appuis et des parties, pas des clients différents ni des courses réservées.";
 }).catch(()=>{rows.textContent="Le service de comptage ne répond pas. Réessaie plus tard."});
 try{me.checked=!!localStorage.getItem("trappe-sans-stats")}catch{}

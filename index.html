@@ -40,6 +40,7 @@ section{flex:1;display:flex;flex-direction:column;gap:16px}
 #count [aria-pressed=true]{background:#fff;color:var(--ink)}
 
 #home p{max-width:34em}
+#record,#rang{font-weight:800;color:var(--sun);font-size:19px;text-align:center}#record:empty,#rang:empty{display:none}
 </style>
 <section id="home">
 <div id="lang" role="group" aria-label="Langue / Language"></div>
@@ -54,6 +55,7 @@ section{flex:1;display:flex;flex-direction:column;gap:16px}
 <g><path d="M112 118l58 6-4 30-58-6z" fill="#0fa3a0"/><path d="M108 148l58 6v10l-58-6z" fill="#0a7374"/><path d="M134 120l14 2-4 30-14-2z" fill="#ff8a1f"/></g>
 <path d="M196 160l52-6 5 24-52 6z" fill="#0a7374"/>
 </svg>
+<p id="record"></p>
 <p id="rule"></p>
 <div id="cfg"><b id="cl"></b><div id="count" role="group" aria-labelledby="cl"></div></div>
 <button class="go" id="start"></button>
@@ -79,7 +81,7 @@ section{flex:1;display:flex;flex-direction:column;gap:16px}
 #themes{display:grid;gap:14px}
 #themes button{background:var(--door);color:var(--ink);border-radius:18px;min-height:110px;font:400 30px/1.1 "Bebas Neue",Impact,sans-serif;box-shadow:0 7px 0 var(--edge)}
 </style>
-<section id="theme" hidden><h2 id="th"></h2><div id="themes"></div></section>
+<section id="theme" hidden><p id="rang"></p><h2 id="th"></h2><div id="themes"></div></section>
 
 <style>
 #play{gap:12px}
@@ -125,6 +127,9 @@ section{flex:1;display:flex;flex-direction:column;gap:16px}
 
 <style>
 #end{justify-content:center;align-items:center;text-align:center;gap:20px}
+#rank{width:100%;max-width:420px;display:grid;gap:8px}#rows{display:grid;gap:4px}
+#rows div{position:relative;display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:var(--deep);overflow:hidden;font-size:15px}
+#rows i{position:absolute;inset:0 auto 0 0;background:#1d3f97}#rows span,#rows b{position:relative;z-index:1}#rows .me{outline:2px solid var(--sun);outline-offset:-2px;font-weight:800}#rows .me i{background:var(--cash2)}
 #end h2{font-size:40px}a.go{display:block;text-decoration:none;width:100%;max-width:420px}#gift{width:100%;max-width:420px;background:#fff;color:var(--ink);border-radius:18px;padding:18px;display:grid;gap:10px}
 #gift p{font-weight:700}#gift #gh,#anon{font-size:14px;font-weight:500}
 #gc{display:flex;align-items:center;justify-content:space-between;gap:12px;border:2px dashed var(--ink);border-radius:12px;padding:8px 8px 8px 16px}
@@ -132,7 +137,7 @@ section{flex:1;display:flex;flex-direction:column;gap:16px}
 #final{font-size:clamp(56px,17vw,96px);color:var(--sun)}
 </style>
 <section id="end" hidden><h2 id="et"></h2><div class="big" id="final"></div><p id="ep"></p><div id="gift" hidden><p id="gt"></p><div id="gc"><b class="big">GAGNER</b><button class="alt" id="copy"></button></div><p id="gh"></p></div>
-<a class="go" id="book" href="https://gw0f889d.web.app/" target="_blank" rel="noopener"></a><button class="alt" id="again"></button><button class="alt" id="home2"></button><p id="anon" hidden></p></section>
+<a class="go" id="book" href="https://gw0f889d.web.app/" target="_blank" rel="noopener"></a><button class="alt" id="again"></button><div id="rank" hidden><b id="rt"></b><p id="better"></p><div id="rows"></div></div><button class="alt" id="home2"></button><p id="anon" hidden></p></section>
 </main>
 <script src="questions.js"></script>
 <script>
@@ -148,19 +153,37 @@ const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k
 const beep=(f,d=.12,to=f,type="triangle")=>{if(!sound)return;try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start();o.stop(t+d)}catch{}};
 // Compteurs anonymes, seulement sur le site en ligne. Résultats dans stats.html.
 const counting=location.hostname=="gwadadriveconnection-lang.github.io"&&!store.get("trappe-sans-stats");
-const count=k=>{if(counting)fetch("https://abacus.jasoncameron.dev/hit/gdc-gare-a-la-trappe/"+k,{keepalive:true,credentials:"omit",referrerPolicy:"no-referrer"}).catch(()=>{})};
+const API="https://abacus.jasoncameron.dev/",NS="/gdc-gare-a-la-trappe/";
+const count=k=>counting?fetch(API+"hit"+NS+k,{keepalive:true,credentials:"omit",referrerPolicy:"no-referrer"}).then(r=>r.ok?r.json():null).then(d=>d?.value??null).catch(()=>null):Promise.resolve(null);
+// Classement anonyme : nombre de parties adultes par tranche de résultat, en liasses de 5 000 €.
+const TIERS=[["r250",50,50],["r150",30,49],["r50",10,29],["r5",1,9],["r0",0,0]];
+let tiers=null,rang=0;
+const readTiers=()=>Promise.all(TIERS.map(([k])=>fetch(API+"get"+NS+k,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"}).then(r=>r.status==404?{value:0}:r.ok?r.json():Promise.reject()).then(d=>d.value))).then(v=>{tiers=v;show()}).catch(()=>{});
+const tierOf=n=>TIERS.findIndex(([,lo,hi])=>n>=lo&&n<=hi);
+function record(){
+  const b=tiers?tiers.findIndex((n,i)=>n&&TIERS[i][1]):-1;if(b<0)return "";
+  return b?t("Bats le record : plus de ","Beat the record: over ")+eur(TIERS[b][1]-1):t(`Record : ${eur(50)}. Sauras-tu l'égaler ?`,`Record: ${eur(50)}. Can you match it?`);
+}
+const rangText=()=>rang?t(rang==1?"1er joueur à tenter sa chance !":rang.toLocaleString("fr-FR")+"e joueur à tenter sa chance !",`Player no. ${rang.toLocaleString("en-GB")}`):"";
+function ranking(){
+  const all=tiers?tiers.reduce((x,y)=>x+y,0):0;$("rank").hidden=S.kid||!all;if(S.kid||!all)return;
+  const me=tierOf(S.money),top=Math.max(...tiers),pc=Math.round(tiers.slice(me+1).reduce((x,y)=>x+y,0)/all*100);
+  $("rt").textContent=t("Classement de toutes les parties","How every game ended");
+  $("better").textContent=pc?t(`Tu fais mieux que ${pc} % des parties.`,`You did better than ${pc}% of games.`):"";
+  $("rows").innerHTML=TIERS.map(([,lo,hi],i)=>`<div class="${i==me?"me":""}"><i style="width:${tiers[i]/top*100}%"></i><span>${lo==hi?eur(lo):t(`${(lo*UNIT).toLocaleString("fr-FR")} à ${eur(hi)}`,`${eur(lo)} to ${eur(hi)}`)}${i==me?t(" (toi)"," (you)"):""}</span><b>${tiers[i].toLocaleString(t("fr-FR","en-GB"))}</b></div>`).join("");
+}
 const sum=a=>a.reduce((x,y)=>x+y,0),rest=()=>S.money-sum(S.bet);
 
 function show(){
   const p=S.p,inGame=p=="theme"||p=="play"||p=="reveal"||p=="done";
   for(const [id,on] of [["home",p=="home"],["theme",p=="theme"],["play",inGame&&p!="theme"],["end",p=="end"],["bar",inGame]])$(id).hidden=!on;
-  if(p=="home"){const b=+store.get("trappe-best");$("best").textContent=b?t("Ton record : ","Your best: ")+eur(b):""}
+  if(p=="home"){$("record").textContent=record();const b=+store.get("trappe-best");$("best").textContent=b?t("Ton meilleur résultat : ","Your best result: ")+eur(b):""}
   if(inGame){$("qn").textContent=t(`Question ${S.n+1} sur 4`,`Question ${S.n+1} of 4`);$("steps").innerHTML=NB.map((_,i)=>`<i class="${i<=S.n?"on":""}"></i>`).join("");$("cash").textContent=eur(S.money)}
-  if(p=="theme")$("themes").innerHTML=S.pick.map(i=>`<button data-i="${S.pick.indexOf(i)}">${esc(L?THEMES[i[0]]:i[0])}</button>`).join(""),$("th").textContent=t("Choisis ton thème","Pick your topic");
+  if(p=="theme")$("themes").innerHTML=S.pick.map(i=>`<button data-i="${S.pick.indexOf(i)}">${esc(L?THEMES[i[0]]:i[0])}</button>`).join(""),$("rang").textContent=S.n?"":rangText(),$("th").textContent=t("Choisis ton thème","Pick your topic");
   if(p=="end"){
     $("et").textContent=S.money?t("Tu as sauvé","You saved"):t("Tout est tombé","It all fell through");$("final").textContent=eur(S.money);
-    $("ep").textContent=S.money?(S.rec?t("Nouveau record !","New best score!"):t("Record à battre : ","Score to beat: ")+eur(+store.get("trappe-best")||S.money)):t(`Tu t'arrêtes à la question ${S.n+1} sur 4. Retente ta chance : si tu sauves de l'argent, tu gagnes 10 % sur ta prochaine course.`,`You made it to question ${S.n+1} of 4. Try again: save some money and you win 10% off your next ride.`);
-    $("gift").hidden=!S.money;$("copy").textContent=t("Copier","Copy");
+    $("ep").textContent=S.money?(S.rec?t("Ton meilleur résultat !","Your best result!"):t("Ton meilleur résultat : ","Your best result: ")+eur(+store.get("trappe-best")||S.money)):t(`Tu t'arrêtes à la question ${S.n+1} sur 4. Retente ta chance : si tu sauves de l'argent, tu gagnes 10 % sur ta prochaine course.`,`You made it to question ${S.n+1} of 4. Try again: save some money and you win 10% off your next ride.`);
+    $("gift").hidden=!S.money;ranking();$("copy").textContent=t("Copier","Copy");
   }
   if(p=="play"||p=="reveal"||p=="done")board();
 }
@@ -196,6 +219,7 @@ function pickThemes(){
 }
 function start(){
   S={n:0,money:50,used:[],kid};
+  rang=0;if(counting&&!store.get("trappe-joueur"))count("joueurs").then(n=>{if(!n)return;store.set("trappe-joueur","1");rang=n;if(S.p=="theme"&&!S.n)$("rang").textContent=rangText()});
   count("parties");beep(330,.2,660);pickThemes();
 }
 function ask(c){
@@ -227,7 +251,8 @@ function finish(){
 }
 function next(){
   if(S.money&&S.n<3){S.n++;pickThemes();return}
-  S.p="end";count("finies");if(S.money)count("gagnees");S.rec=S.money>(+store.get("trappe-best")||0);if(S.rec)store.set("trappe-best",S.money);show();scrollTo(0,0);
+  S.p="end";count("finies");if(S.money)count("gagnees");S.rec=S.money>(+store.get("trappe-best")||0);if(S.rec)store.set("trappe-best",S.money);tiers=null;show();scrollTo(0,0);
+  if(!S.kid)count(TIERS[tierOf(S.money)][0]).then(readTiers);
 }
 function setup(){
   document.documentElement.lang=t("fr","en");
@@ -267,6 +292,7 @@ const boot=d=>{
 L=+(store.get("trappe-langue")??(/^fr/i.test(navigator.language)?0:1));
 setup();
 hot?.ready?hot.ready(boot):boot(hot?.data);
+readTiers();
 }
 </script>
 </body>

@@ -4,4 +4,4 @@ Jeu de quiz de Gwada Drive Connection, à jouer sur téléphone pendant un traje
 
 - `index.html` : le jeu, ses textes, ses couleurs et le logo.
 - `questions.js` : 100 questions pour adultes et 24 pour enfants, dans les deux langues.
-- `stats.html` : parties lancées, terminées, gagnées, et appuis sur « Réserver ».
+- `stats.html` : joueurs, parties, et appuis sur « Réserver ». Le classement du jeu ne compte que les parties adultes.
