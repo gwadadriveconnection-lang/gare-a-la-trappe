@@ -1,7 +1,7 @@
 # Gare à la trappe
 
-Jeu de quiz de Gwada Drive Connection, à jouer sur téléphone pendant un trajet.
+Jeu de quiz de Gwada Drive Connection, à jouer sur téléphone pendant un trajet. Français et anglais.
 
-- 250 000 € fictifs, 4 questions, version adultes ou enfants.
-- Tout le jeu tient dans `index.html` : questions, couleurs et logo.
-- Le bouton de fin ouvre l'application de réservation GDC.
+- `index.html` : le jeu, ses textes, ses couleurs et le logo.
+- `questions.js` : 100 questions pour adultes et 24 pour enfants, dans les deux langues.
+- `stats.html` : parties lancées, terminées, gagnées, et appuis sur « Réserver ».
